@@ -1,0 +1,40 @@
+{
+  "name": "squigly-mcp",
+  "version": "0.3.0",
+  "description": "An MCP server that lets Claude draw live with you on an end-to-end encrypted Squigly whiteboard.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "whiteboard",
+    "diagram",
+    "squigly",
+    "mermaid",
+    "collaboration"
+  ],
+  "homepage": "https://squigly.app",
+  "license": "MIT",
+  "author": "Nicholas Page",
+  "type": "module",
+  "bin": {
+    "squigly-mcp": "src/server.js"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "^3.1.4",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@resvg/resvg-js": "^2.6.2",
+    "zod": "^4.6.7"
+  }
+}
