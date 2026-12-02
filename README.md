@@ -13,7 +13,7 @@ only ever sees ciphertext.
 You need Node 22 or later.
 
 ```sh
-git clone https://github.com/OWNER/squigly-mcp.git
+git clone https://github.com/AndBobsYourUncle/squigly-mcp.git
 cd squigly-mcp && npm install
 ```
 
