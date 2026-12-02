@@ -58,6 +58,10 @@ on squigly.app yourself, click Share, start a live session, and paste that link 
 - **Follow Claude.** Click Claude in the people list to follow it. Claude chooses what you see,
   zoom included: it can frame one part of a diagram while it explains it, then the next, then
   zoom back out. While it draws, your view frames the drawing as it grows.
+- **Shapes with corners.** A line whose last point meets its first is a closed shape that
+  can be filled, like a triangle or a roof. In Squigly, click each corner with the line tool
+  and then the first corner again. Claude draws them with `closed: true`, reads yours, and
+  can fill them.
 - **Point things out.** Claude can ring shapes for a few seconds, point its cursor at them, or
   leave a sticky note next to one.
 - **Undo** takes back Claude's last change and leaves anything you edited since alone.

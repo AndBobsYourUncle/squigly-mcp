@@ -160,3 +160,27 @@ test('diagrams draw in reading order: an edge right after both its ends, frames 
   const z = Object.fromEntries(laid.elements.map((e) => [e.label || e.text || e.id, e.z]));
   assert.ok(z.G > laid.elements.find((e) => e.type === 'rect' && !e.label).z && z.a > z.G);
 });
+
+test('closed lines: a filled triangle stays a shape, not a connector', async () => {
+  const { isClosed } = await import('../src/shapes.js');
+  const { inferGraph } = await import('../src/graph.js');
+  const { toSvg } = await import('../src/render.js');
+  const tri = makeElement({ type: 'line', points: [[0, 100], [50, 0], [100, 100]], fill: 'red', fill_style: 'solid' }, 1);
+  assert.equal(tri.points.length, 4);
+  assert.deepEqual(tri.points[3], tri.points[0]);
+  assert.ok(isClosed(tri));
+  assert.equal(tri.fill, '#ffc9c9');
+  assert.equal(tri.fillStyle, 'solid');
+  const open = makeElement({ type: 'line', points: [[0, 0], [100, 0]] }, 2);
+  assert.ok(!isClosed(open));
+  assert.equal(open.fill, undefined);
+  assert.throws(() => makeElement({ type: 'line', points: [[0, 0], [9, 9]], closed: true }, 3));
+  const a = makeElement({ type: 'rect', x: -200, y: 0, w: 80, h: 60, label: 'A' }, 4);
+  const b = makeElement({ type: 'rect', x: 300, y: 0, w: 80, h: 60, label: 'B' }, 5);
+  const g = inferGraph([a, b, tri]);
+  assert.equal(g.edges.length, 0);
+  assert.equal(g.sketches.length, 1);
+  assert.equal(g.sketches[0].closed_shape, true);
+  const { svg } = toSvg([tri]);
+  assert.match(svg, /<polygon [^>]*fill="#ffc9c9"/);
+});

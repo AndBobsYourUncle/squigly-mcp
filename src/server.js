@@ -463,8 +463,9 @@ const shapeSchema = z.object({
   points: z.array(z.array(z.number()).length(2)).optional().describe('line/arrow/draw: absolute [x, y] board points (at most 64)'),
   from_id: z.string().optional().describe(`line/arrow: start at this shape (${refDesc})`),
   to_id: z.string().optional().describe('line/arrow: end at this shape'),
+  closed: z.boolean().optional().describe('line: join the last point back to the first, making a shape (a triangle, a roof) that can take a fill. A line given a fill and 3+ points is closed for you'),
   stroke: z.string().optional().describe(colorDesc),
-  fill: z.string().optional().describe('palette name, #hex or transparent'),
+  fill: z.string().optional().describe('rect/ellipse/diamond or a closed line: palette name, #hex or transparent'),
   fill_style: z.enum(['hachure', 'cross', 'solid']).optional(),
   stroke_width: z.number().optional(),
   stroke_style: z.enum(['solid', 'dashed', 'dotted']).optional(),
@@ -484,7 +485,7 @@ server.registerTool(
   {
     title: 'Add shapes',
     description:
-      'Adds individual shapes: rect, ellipse, diamond (with an optional label inside), text, line, arrow (points, or from_id/to_id to join two shapes, which then stay joined when moved) and draw (a freehand stroke). For diagrams, draw_mermaid, draw_diagram and edit_diagram place things for you.',
+      'Adds individual shapes: rect, ellipse, diamond (with an optional label inside), text, line (closed: true with 3+ points makes a fillable shape such as a triangle), arrow (points, or from_id/to_id to join two shapes, which then stay joined when moved) and draw (a freehand stroke). For diagrams, draw_mermaid, draw_diagram and edit_diagram place things for you.',
     inputSchema: { shapes: z.array(shapeSchema).min(1).max(200), speed: speedSchema },
   },
   tool(async ({ shapes, speed }) => {

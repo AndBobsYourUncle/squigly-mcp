@@ -4,7 +4,7 @@
 
 import { Resvg } from '@resvg/resvg-js';
 import { absPoints } from './geom.js';
-import { bounds, boundsOf } from './shapes.js';
+import { bounds, boundsOf, isClosed } from './shapes.js';
 
 const FONT = {
   hand: "'Kalam', 'Comic Sans MS', 'Chalkboard SE', cursive",
@@ -68,7 +68,9 @@ function shapeSvg(e, ink) {
   } else if (e.type === 'line' || e.type === 'arrow' || e.type === 'draw') {
     const pts = absPoints(e);
     if (pts.length === 1) pts.push([pts[0][0] + 0.5, pts[0][1] + 0.5]);
-    s = `<polyline points="${pts.map((p) => `${n2(p[0])},${n2(p[1])}`).join(' ')}" fill="none" ${common}/>`;
+    s = isClosed(e)
+      ? `<polygon points="${pts.slice(0, -1).map((p) => `${n2(p[0])},${n2(p[1])}`).join(' ')}" ${fillAttr(e)} ${common}/>`
+      : `<polyline points="${pts.map((p) => `${n2(p[0])},${n2(p[1])}`).join(' ')}" fill="none" ${common}/>`;
     if (e.type === 'arrow' && pts.length > 1) {
       const a = pts[pts.length - 2];
       const z = pts[pts.length - 1];

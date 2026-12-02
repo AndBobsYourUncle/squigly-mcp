@@ -3,6 +3,7 @@
 //   every element  id, type, x, y, z, seed, stroke, opacity (0-100), g? (group id)
 //   rect/ellipse/diamond  w, h, sw, ss, rough, fill, fillStyle, label?, fs?, ff?
 //   line/arrow/draw  points [[dx,dy],...] relative to x,y (no w/h), sw, ss, rough (not draw)
+//   closed line  a line whose last point is its first (4+ points): may carry fill, fillStyle
 //   text  text, fs, ff (the page measures w/h itself)
 //
 // sw 0.5-40, ss solid|dashed|dotted, rough 0-3, fillStyle hachure|cross|solid,
@@ -109,12 +110,25 @@ export function makeElement(spec, z) {
   let pts = Array.isArray(spec.points) ? spec.points.filter((p) => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])) : [];
   if (!pts.length && spec.from && spec.to) pts = [spec.from, spec.to];
   if (pts.length < (type === 'draw' ? 1 : 2)) throw new Error(`A ${type} needs at least ${type === 'draw' ? 1 : 2} points`);
+  // closed: true joins the last point back to the first, making a shape that can be filled.
+  const wantClosed = type === 'line' && (spec.closed === true || (spec.fill && spec.fill !== 'transparent' && pts.length >= 3));
+  if (wantClosed) {
+    if (pts.length > 63) pts = simplify(pts, 63);
+    const a = pts[0];
+    const z = pts[pts.length - 1];
+    if (Math.abs(a[0] - z[0]) >= 0.5 || Math.abs(a[1] - z[1]) >= 0.5) pts = [...pts, [a[0], a[1]]];
+    if (pts.length < 4) throw new Error('A closed shape needs at least 3 corners');
+  }
   if (pts.length > 64) pts = simplify(pts, 64);
   const ox = pts[0][0];
   const oy = pts[0][1];
   e.x = r2(ox);
   e.y = r2(oy);
   e.points = pts.map((p) => [r1(p[0] - ox), r1(p[1] - oy)]);
+  if (isClosed(e) && spec.fill != null) {
+    e.fill = fillOf(spec.fill, 'transparent');
+    e.fillStyle = ['hachure', 'cross', 'solid'].includes(spec.fillStyle ?? spec.fill_style) ? (spec.fillStyle ?? spec.fill_style) : 'hachure';
+  }
   if (type === 'arrow') {
     // Which shape each end is bound to (see bind.js); the page keeps bound ends attached.
     const sb = cleanBind(spec.sb);
@@ -123,6 +137,12 @@ export function makeElement(spec, z) {
     if (eb) e.eb = eb;
   }
   return e;
+}
+
+/** A line whose last point lands on its first: a shape that can be filled (as the page sees it). */
+export function isClosed(e) {
+  const p = e.points;
+  return e.type === 'line' && Array.isArray(p) && p.length >= 4 && Math.abs(p[0][0] - p[p.length - 1][0]) < 0.5 && Math.abs(p[0][1] - p[p.length - 1][1]) < 0.5;
 }
 
 /** A valid binding from untrusted input, or undefined. */
@@ -204,6 +224,7 @@ export function describe(e) {
   const out = { id: e.id, type: e.type };
   const b = bounds(e);
   if (LINEY[e.type]) out.points = (e.points || []).map((p) => [r1(e.x + p[0]), r1(e.y + p[1])]);
+  if (isClosed(e)) out.closed = true;
   else Object.assign(out, { x: r1(b.x), y: r1(b.y), w: r1(b.w), h: r1(b.h) });
   if (e.label) out.label = e.label;
   if (e.text) out.text = e.text;

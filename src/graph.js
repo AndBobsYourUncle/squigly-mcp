@@ -5,7 +5,7 @@
 // the user drew, or on its own drawing after the user moved, relabelled or restyled it.
 
 import { BOXY, absPoints, center, containsBox, distToShape, midpoint, polyDist } from './geom.js';
-import { bounds } from './shapes.js';
+import { bounds, isClosed } from './shapes.js';
 
 const ATTACH_PX = 28; // an arrow end this close to a shape is attached to it
 const LABEL_PX = 40; // free text this close to an arrow's line labels it
@@ -25,8 +25,9 @@ export function inferGraph(elements, opts = {}) {
   const els = elements.filter((e) => !ignore.has(e.id));
   const boxes = els.filter((e) => BOXY.has(e.type));
   const texts = els.filter((e) => e.type === 'text');
-  const lines = els.filter((e) => e.type === 'line' || e.type === 'arrow');
-  const draws = els.filter((e) => e.type === 'draw');
+  const lines = els.filter((e) => (e.type === 'line' && !isClosed(e)) || e.type === 'arrow');
+  // A closed line is a drawn shape (a triangle, a roof), read like a sketch: not a connector.
+  const draws = els.filter((e) => e.type === 'draw' || isClosed(e));
   const bb = new Map(els.map((e) => [e.id, bounds(e)]));
   const area = (e) => bb.get(e.id).w * bb.get(e.id).h;
 
@@ -256,6 +257,10 @@ export function inferGraph(elements, opts = {}) {
     const s = { id: d.id, x: r0(k.x), y: r0(k.y), w: r0(k.w), h: r0(k.h), points: (d.points || []).length };
     if (over.length) s.over = over.map((b) => b.id);
     if (d.stroke && d.stroke !== '#1e1e1e') s.stroke = d.stroke;
+    if (isClosed(d)) {
+      s.closed_shape = true;
+      if (d.fill && d.fill !== 'transparent') s.fill = d.fill;
+    }
     return s;
   });
 
@@ -303,8 +308,8 @@ export function summarize(g) {
     for (const t of g.notes) out.push(`- [${t.id}] "${oneLine(t.text)}" at (${t.x},${t.y})`);
   }
   if (g.sketches.length) {
-    out.push('Freehand sketches (look at the image to read them):');
-    for (const s of g.sketches) out.push(`- [${s.id}] ${s.w}x${s.h} at (${s.x},${s.y})` + (s.over ? ` over ${s.over.map(nm).join(', ')}` : ''));
+    out.push('Sketches and drawn shapes (look at the image to read them):');
+    for (const s of g.sketches) out.push(`- [${s.id}] ${s.closed_shape ? `closed shape, ${s.points - 1} corners${s.fill ? ', filled ' + s.fill : ''}, ` : ''}${s.w}x${s.h} at (${s.x},${s.y})` + (s.over ? ` over ${s.over.map(nm).join(', ')}` : ''));
   }
   return out.length ? out.join('\n') : 'The board is empty.';
 }
